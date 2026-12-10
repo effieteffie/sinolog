@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sinolog</title>
+
+    <!-- fonts from Adobe Fonts: firdevs, adriane, neue-haas-unica -->
+    <link rel="stylesheet" href="https://use.typekit.net/wnz8thp.css" />
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- p5.js version 2 (same as the p5 web editor) -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.4/lib/p5.min.js"></script>
+  </head>
+  <body>
+    <!-- layer 1 (bottom): the video.
+         muted + playsinline are needed, or browsers refuse to autoplay it -->
+    <video id="video" autoplay muted loop playsinline poster="assets/poster.jpg">
+      <source src="assets/background.mp4" type="video/mp4" />
+    </video>
+
+    <!-- layer 2: the tiles. sketch.js puts its canvas in here -->
+    <div id="tiles"></div>
+
+    <!-- layer 3 (top): the logo and the text -->
+    <div id="content">
+      <!-- sketch.js moves and sizes this box so it sits on the tile grid.
+           1em = one line of text (see style.css) -->
+      <div id="box">
+        <h1 class="logo"><img src="assets/sinolog-logo-white.svg" alt="Sinolog" /></h1>
+        <p class="copy"><span class="miras">miras</span></p>
+        <p class="copy gap"><span class="small">-yakında-</span></p>
+      </div>
+    </div>
+
+    <!-- which version of the page this is. sketch.js reads it as its starting mode.
+         index.html = "noise", trace.html = "trace" -->
+    <script>
+      let PAGE_MODE = "noise";
+    </script>
+    <script src="sketch.js"></script>
+  </body>
+</html>

@@ -1,0 +1,185 @@
+/* colors used on the page: --ink is the tile color (keep it the same as INK
+   in sketch.js), --paper is the color of the words */
+:root {
+  --ink: #1f3fae;
+  --paper: #f5f1e8;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden; /* no scrollbars: the page is exactly one screen */
+  background: #111; /* shows for a moment before the video loads */
+}
+
+/* The 3 layers all use "position: fixed" with "inset: 0":
+   that pins each one to all 4 edges of the window, so they stack
+   on top of each other. Later in the HTML = higher in the stack. */
+
+/* layer 1: the video */
+#video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* fill the window and crop the extra, never stretch */
+}
+
+/* layer 2: the tiles */
+#tiles {
+  position: fixed;
+  inset: 0;
+}
+
+#tiles canvas {
+  display: block;
+}
+
+/* layer 3: the box with the words */
+#content {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* the mouse goes "through" this layer to the tiles */
+}
+
+/* A solid box in the tile color, so the words stay readable.
+   sketch.js sets its position, its size and its font-size, so that:
+     - the box sits exactly on the tile grid
+     - 1em = one line of text (TEXT_SIZE tiles tall, see sketch.js)
+   That's why everything below is measured in em. */
+#box {
+  position: absolute;
+ 
+  color: var(--paper);
+  text-align: center;
+  padding-top: 1em; /* row 1 of the box stays empty */
+  box-sizing: border-box; /* the padding counts as part of the box's height, not extra */
+}
+
+/* every line of text is exactly 1 tile tall */
+#box .logo,
+#box .copy {
+  font-size: 0.8em;
+  font-weight: 400;
+  height: 1em;
+  line-height: 1em;
+  margin: 0;
+  white-space: nowrap; /* never break a line in two */
+}
+
+/* the logo is a picture (an SVG file), not text.
+   height: 2.5em = 2.5 times the line's text size, about 2 lines of text.
+   change this number to make the logo bigger or smaller */
+#box .logo {
+  height: auto;
+}
+
+#box .logo img {
+  display: block; /* a picture on its own line... */
+  margin: 0 auto; /* ...in the middle */
+  height: 2.5em;
+}
+
+/* "miras" a bit smaller than a full line. 0.85em = 85% */
+#box .miras {
+  font-size: 0.85em;
+}
+
+/* an empty row above this line */
+#box .gap {
+  margin-top: 1em;
+}
+
+/* smaller letters. 0.75em = 75% of the text size of the line it is in.
+   change this number to make "-yakında-" bigger or smaller */
+#box .small {
+  font-size: 0.75em;
+}
+
+/* ---- the 3 fonts ---- */
+
+.logo {
+  font-family: "firdevs", sans-serif;
+}
+
+.copy {
+  font-family: "adriane", serif;
+}
+
+/* not used on the page yet: add class="text" to an element */
+.text {
+  font-family: "neue-haas-unica", sans-serif;
+}
+
+/* ---- the panel with the sliders (sketch.js builds it) ---- */
+
+#panel {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  width: 250px;
+  max-height: calc(100% - 24px); /* never taller than the window... */
+  overflow-y: auto; /* ...scroll inside the panel instead */
+  box-sizing: border-box;
+  padding: 10px 12px 12px;
+  background: rgba(17, 17, 17, 0.85); /* dark and a little see-through */
+  color: #eee;
+  font-family: "neue-haas-unica", sans-serif;
+  font-size: 12px;
+}
+
+#panel .title {
+  margin: 12px 0 4px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+#panel .section:first-child .title {
+  margin-top: 0;
+}
+
+/* one line of the panel: name, control, number (flexbox puts them in a row) */
+#panel .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+}
+
+#panel .row span:first-child {
+  flex: 1; /* the name takes all the space that is left */
+  white-space: nowrap;
+}
+
+#panel input[type="range"] {
+  width: 90px;
+}
+
+#panel input[type="checkbox"] {
+  margin: 0;
+}
+
+#panel .code {
+  opacity: 0.6;
+}
+
+#panel .number {
+  width: 30px;
+  text-align: right;
+}
+
+#panel select,
+#panel button {
+  font: inherit; /* use the panel's font instead of the browser's default */
+}
+
+#panel button {
+  margin-top: 12px;
+  width: 100%;
+}
+
+#panel .hint {
+  margin-top: 8px;
+  opacity: 0.6;
+}
