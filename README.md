@@ -2,6 +2,8 @@
 
 Landing page for Sinolog magazine: a full-window video with Turkish and Chinese tiles appearing and disappearing on top.
 
+Live: https://effieteffie.github.io/sinolog/ (trace version: https://effieteffie.github.io/sinolog/trace.html)
+
 ## How to open it
 
 There are two versions of the page. Double-click one and it opens in your browser:
