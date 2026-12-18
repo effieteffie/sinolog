@@ -24,7 +24,7 @@ let INK = "#cfcfcf"; // the one color of the tiles
 let TEXT_COLOR = "#f5f1e8"; // the color of the words
 let BOX_COLS = 13; // the space for the words is this many text lines wide...
 let BOX_ROWS = 5; // ...and this many text lines tall
-let SHOW_PANEL = true; // show the panel with the sliders. the P key shows and hides it
+let SHOW_PANEL = false; // show the panel with the sliders. the P key shows and hides it
 
 // The page starts with a LOOK (see "THE LOOKS" below). Every look picks a mode:
 // "random" = single tiles blink
