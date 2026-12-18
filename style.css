@@ -86,17 +86,6 @@ body {
   font-size: 0.85em;
 }
 
-/* an empty row above this line */
-#box .gap {
-  margin-top: 1em;
-}
-
-/* smaller letters. 0.75em = 75% of the text size of the line it is in.
-   change this number to make "-yakında-" bigger or smaller */
-#box .small {
-  font-size: 0.75em;
-}
-
 /* ---- the 3 fonts ---- */
 
 .logo {

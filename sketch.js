@@ -23,7 +23,7 @@
 let INK = "#cfcfcf"; // the one color of the tiles
 let TEXT_COLOR = "#f5f1e8"; // the color of the words
 let BOX_COLS = 13; // the space for the words is this many text lines wide...
-let BOX_ROWS = 7; // ...and this many text lines tall
+let BOX_ROWS = 5; // ...and this many text lines tall
 let SHOW_PANEL = true; // show the panel with the sliders. the P key shows and hides it
 
 // The page starts with a LOOK (see "THE LOOKS" below). Every look picks a mode:
@@ -48,7 +48,7 @@ let PATTERN = "lines"; // "checkerboard", "lines", "solid" or "mixed"
 let SHOWN = 0.6; // how much of the grid is visible (0 = nothing, 1 = everything)
 let HOVER_SIZE = 1.5; // tiles closer to the mouse than this disappear (0 = off, not used in trace mode)
 let HOLE_TIME = 400; // milliseconds the mouse hole stays open after the mouse moved on (0 = no trail)
-let HOLE_FADE = true; // true = the tiles fade back in, false = they pop back at once
+let HOLE_FADE = false; // true = the tiles fade back in, false = they pop back at once
 
 // only used in "random" mode
 let CHANGE_EVERY = 250; // milliseconds between changes
@@ -56,7 +56,7 @@ let CHANGE_PART = 0.04; // how many tiles are picked each time (0.04 = 4% of the
 
 // only used in "noise" mode
 let NOISE_PATCH = 10; // about how many tiles wide one patch is
-let NOISE_SPEED = 0.2; // how fast the patches drift (0 = frozen)
+let NOISE_SPEED = 0.1; // how fast the patches drift (0 = frozen)
 let NOISE_DETAIL = 4; // how ragged the patches are: 1 = smooth blobs, 8 = rough and busy
 let NOISE_STRETCH = 1; // 1 = round patches, more = wide stripes, less = tall stripes
 let NOISE_WIND = 0; // the patches flow sideways: minus = to the left, plus = to the right
@@ -99,9 +99,9 @@ function loadLook(look) {
     SHOWN = 0.5;
     HOVER_SIZE = 1.5;
     HOLE_TIME = 400;
-    HOLE_FADE = true;
+    HOLE_FADE = false;
     NOISE_PATCH = 6;
-    NOISE_SPEED = 0.15;
+    NOISE_SPEED = 0.1;
     NOISE_DETAIL = 4;
     NOISE_STRETCH = 1;
     NOISE_WIND = 0;
@@ -127,7 +127,7 @@ function loadLook(look) {
     HOLE_TIME = 250;
     HOLE_FADE = false;
     NOISE_PATCH = 5;
-    NOISE_SPEED = 0.15;
+    NOISE_SPEED = 0.1;
     NOISE_DETAIL = 4;
     NOISE_STRETCH = 5;
     NOISE_WIND = 0;
@@ -153,7 +153,7 @@ function loadLook(look) {
     HOLE_TIME = 250;
     HOLE_FADE = false;
     NOISE_PATCH = 4;
-    NOISE_SPEED = 0.15;
+    NOISE_SPEED = 0.1;
     NOISE_DETAIL = 4;
     NOISE_STRETCH = 3.7;
     NOISE_WIND = 0.3;
@@ -499,6 +499,7 @@ let section; // the part of the panel that new lines are added to
 let amountPart, randomPart, noisePart, tracePart; // parts that are only shown in some modes
 
 let inkPicker, textPicker;
+let inkBeforeWhite = "#333333"; // the tile color before R turned them white
 let columnsSlider, textSlider, patternSelect;
 let lookSelect;
 let shownSlider, hoverSlider, holeTimeSlider, holeFadeBox;
@@ -571,7 +572,7 @@ function makePanel() {
   button.parent(panel);
   button.mousePressed(makeGrid); // when the button is clicked, run makeGrid
 
-  let hint = createDiv("P = hide / show this panel<br>1 2 3 4 5 = noise, stripes, trace, flow, random");
+  let hint = createDiv("P = hide / show this panel<br>1 2 3 4 5 = noise, stripes, trace, flow, random<br>R = white tiles (press again to undo)");
   hint.class("hint");
   hint.parent(panel);
 }
@@ -742,6 +743,19 @@ function keyPressed() {
   if (key == "3") switchLook("trace");
   if (key == "4") switchLook("flow");
   if (key == "5") switchLook("random");
+
+  // R = tiles turn white. press R again to get the old color back
+  if (key == "r" || key == "R") {
+    if (INK != "#ffffff") {
+      inkBeforeWhite = INK; // remember the color, so a second R can bring it back
+      inkPicker.value("#ffffff");
+    } else {
+      inkPicker.value(inkBeforeWhite);
+    }
+    // pretend the color was picked by hand, so the color code in the panel updates too
+    inkPicker.elt.dispatchEvent(new Event("input"));
+    // readPanel() sees the picker changed and takes new photos of the tiles
+  }
 
   if (key == "p" || key == "P") {
     panelOpen = !panelOpen; // ! = the opposite: true becomes false, false becomes true
