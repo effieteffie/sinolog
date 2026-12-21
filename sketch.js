@@ -30,8 +30,9 @@ let SHOW_PANEL = false; // show the panel with the sliders. the P key shows and 
 // "random" = single tiles blink
 // "noise"  = tiles come and go in patches
 // "trace"  = nothing is visible until the mouse passes over it
+// "scatter" = single tiles, spread apart, fade in and out one by one
 // PAGE_MODE comes from the page: index.html says "noise", trace.html says "trace"
-let LOOK = PAGE_MODE; // the look in use: "noise", "stripes", "trace", "flow", "random" or "light"
+let LOOK = PAGE_MODE; // the look in use: "noise", "stripes", "trace", "flow", "random", "light" or "scatter"
 let MODE = "noise"; // the mode in use. loadLook() sets it
 
 // ---- what every setting means ----
@@ -73,6 +74,12 @@ let TRACE_FADE = true; // true = tiles fade out slowly, false = they switch off 
 let TRACE_SHUFFLE = false; // true = a tile gets a new design every time it lights up again
 
 let NOISE_SOFT = 0; // 0 = tiles pop in and out, more = they fade in and out at the edges of the patches
+
+// only used in "scatter" mode
+let SCATTER_COUNT = 16; // about how many tiles are on screen at the same time
+let SCATTER_GAP = 4; // two tiles are never closer than this many tiles
+let SCATTER_LIFE = 5000; // milliseconds one tile lives, from fading in to gone
+let SCATTER_FADE = 1500; // milliseconds it takes to fade in (and again to fade out)
 
 let VIDEO_DARK = 0; // 0 = the video as it is, 0.4 = 40% darker
 let OPACITY = 0.8; // 1 = solid tiles, 0 = invisible tiles
@@ -221,6 +228,27 @@ function loadLook(look) {
     BLEND = "normal";
   }
 
+  // single tiles here and there, with space between them, fading in and out
+  if (look == "scatter") {
+    MODE = "scatter";
+    INK = "#e8e4dc"; // light: dark tiles get lost on the dark parts of the video
+    TEXT_COLOR = "#ffffff";
+    COLUMNS = 24; // bigger tiles than the other looks
+    MIN_TILE = 20;
+    TEXT_SIZE = 0.75; // the tiles are bigger, so fewer tiles make the same text size
+    PATTERN = "lines";
+    HOVER_SIZE = 1;
+    HOLE_TIME = 250;
+    HOLE_FADE = false;
+    SCATTER_COUNT = 16;
+    SCATTER_GAP = 4;
+    SCATTER_LIFE = 5000;
+    SCATTER_FADE = 1500;
+    VIDEO_DARK = 0;
+    OPACITY = 0.8;
+    BLEND = "overlay";
+  }
+
   // random keeps all the other values as they are
   if (look == "random") {
     MODE = "random";
@@ -251,6 +279,8 @@ let boxCol, boxRow; // where the box starts, counted in tiles
 let photos = []; // a picture of every tile: photos[3][0] = tile 3, photos[3][1] = tile 3 inverted
 let spots = []; // one entry for every spot in the grid
 let lastChange = 0;
+let blooms = []; // scatter mode: the numbers of the spots that have a tile right now
+let lastBloom = 0; // scatter mode: when the last new tile started
 let now = 0; // the time of this frame, in milliseconds. the whole frame uses this one time
 let mouseSeen = false; // becomes true the first time the mouse moves
 let lastX, lastY; // where the mouse was one frame ago (the trace needs it)
@@ -316,8 +346,10 @@ function makeGrid() {
       luck: random(), // a number from 0 to 1 (the trace "density")
       seen: -999999, // when the mouse last touched it, in milliseconds. this means "never"
       gone: -999999, // when the mouse hole last passed over it (noise and random mode)
+      born: -999999, // when its tile started to fade in (scatter mode)
     });
   }
+  blooms = []; // a new grid starts without scatter tiles
 }
 
 // Move the box with the words (<div id="box"> in index.html) onto the grid
@@ -366,6 +398,8 @@ function draw() {
     }
     lastChange = millis();
   }
+
+  if (MODE == "scatter") updateScatter();
 
   // the mouse leaves marks on the spots it passes over.
   // in trace mode the marks SHOW tiles, in the other modes they HIDE tiles
@@ -437,6 +471,16 @@ function draw() {
         if (TRACE_FADE) alpha = 1 - age / TRACE_TIME; // goes from 1 down to 0
       }
 
+      if (MODE == "scatter") {
+        let age = now - s.born; // how long ago this tile started
+        show = age < SCATTER_LIFE;
+        // fade in at the start and out at the end.
+        // min = the smaller number: the time since the start, or the time left
+        if (SCATTER_FADE > 0) {
+          alpha = constrain(min(age, SCATTER_LIFE - age) / SCATTER_FADE, 0, 1);
+        }
+      }
+
       // the mouse hole and its trail (not in trace mode, there the mouse SHOWS tiles)
       if (MODE != "trace") {
         let age = now - s.gone; // how long ago the hole passed over this spot
@@ -464,6 +508,53 @@ function draw() {
     }
   }
   drawingContext.globalAlpha = 1; // back to normal
+}
+
+// SCATTER mode: single tiles here and there. Each one fades in, stays a while
+// and fades out. New ones start at a random free spot, never too close to another.
+function updateScatter() {
+  // forget the tiles whose time is over
+  let stillHere = [];
+  for (let i = 0; i < blooms.length; i++) {
+    if (now - spots[blooms[i]].born < SCATTER_LIFE) stillHere.push(blooms[i]);
+  }
+  blooms = stillHere;
+
+  // start ONE new tile now and then, so they don't all come and go together.
+  // if every tile lives SCATTER_LIFE ms, one new tile every SCATTER_LIFE / SCATTER_COUNT ms
+  // keeps about SCATTER_COUNT of them on screen
+  if (blooms.length < SCATTER_COUNT && now - lastBloom > SCATTER_LIFE / SCATTER_COUNT) {
+    // try up to 30 random spots, and take the first free one
+    for (let tries = 0; tries < 30; tries++) {
+      let col = floor(random(across));
+      let row = floor(random(rows));
+      if (spotIsFree(col, row)) {
+        let n = row * across + col; // the spot's number in the list
+        spots[n].born = now;
+        spots[n].tile = floor(random(tiles.length)); // a new design every time
+        blooms.push(n);
+        break; // found one: stop trying
+      }
+    }
+    lastBloom = now;
+  }
+}
+
+// can a scatter tile start at this spot?
+function spotIsFree(col, row) {
+  // not on the words (and keep one tile of space around them)
+  let onBoxCols = col >= boxCol - 1 && col < boxCol + boxCols + 1;
+  let onBoxRows = row >= boxRow - 1 && row < boxRow + boxRows + 1;
+  if (onBoxCols && onBoxRows) return false;
+
+  // not too close to a tile that is already there.
+  // a spot's number is row * across + col, so % and floor give col and row back
+  for (let i = 0; i < blooms.length; i++) {
+    let otherCol = blooms[i] % across;
+    let otherRow = floor(blooms[i] / across);
+    if (dist(col, row, otherCol, otherRow) < SCATTER_GAP) return false;
+  }
+  return true;
 }
 
 // Mark the spots the mouse passed over since the last frame.
@@ -543,7 +634,7 @@ function windowResized() {
 let panel;
 let panelOpen = SHOW_PANEL;
 let section; // the part of the panel that new lines are added to
-let amountPart, randomPart, noisePart, tracePart; // parts that are only shown in some modes
+let amountPart, randomPart, noisePart, tracePart, scatterPart; // parts that are only shown in some modes
 
 let inkPicker, textPicker;
 let inkBeforeSwap = "#333333"; // the tile color before R changed it
@@ -556,6 +647,7 @@ let grainSlider, outlineSlider, invertBox, zonesBox;
 let traceSizeSlider, traceTimeSlider, traceDensitySlider, traceFadeBox, traceShuffleBox;
 let opacitySlider, blendSelect, textBlendSelect;
 let softSlider, darkSlider;
+let countSlider, gapSlider, lifeSlider, fadeSlider;
 
 function makePanel() {
   panel = createDiv(); // createDiv = make a new empty box on the page
@@ -573,7 +665,7 @@ function makePanel() {
   patternSelect = addSelect("pattern", ["checkerboard", "lines", "solid", "mixed"], PATTERN);
 
   addSection("appear and disappear");
-  lookSelect = addSelect("look", ["noise", "stripes", "trace", "flow", "random", "light"], LOOK);
+  lookSelect = addSelect("look", ["noise", "stripes", "trace", "flow", "random", "light", "scatter"], LOOK);
 
   amountPart = addSection("amount");
   shownSlider = addSlider("visible", 0, 1, SHOWN, 0.01);
@@ -596,6 +688,12 @@ function makePanel() {
   invertBox = addCheck("invert", NOISE_INVERT);
   zonesBox = addCheck("design zones", NOISE_ZONES);
   softSlider = addSlider("soft edges", 0, 0.15, NOISE_SOFT, 0.005);
+
+  scatterPart = addSection("scatter mode");
+  countSlider = addSlider("how many", 1, 150, SCATTER_COUNT, 1);
+  gapSlider = addSlider("space between", 0, 12, SCATTER_GAP, 0.5);
+  lifeSlider = addSlider("lives (ms)", 500, 15000, SCATTER_LIFE, 100);
+  fadeSlider = addSlider("fade (ms)", 0, 5000, SCATTER_FADE, 100);
 
   tracePart = addSection("trace mode");
   traceSizeSlider = addSlider("trace width", 0.5, 12, TRACE_SIZE, 0.5);
@@ -622,7 +720,7 @@ function makePanel() {
   button.parent(panel);
   button.mousePressed(makeGrid); // when the button is clicked, run makeGrid
 
-  let hint = createDiv("P = hide / show this panel<br>1 2 3 4 5 6 = noise, stripes, trace, flow, random, light<br>R = white tiles (black in trace and light), press again to undo");
+  let hint = createDiv("P = hide / show this panel<br>1 to 7 = noise, stripes, trace, flow, random, light, scatter<br>R = white tiles (black in trace, light and scatter), press again to undo");
   hint.class("hint");
   hint.parent(panel);
 }
@@ -670,6 +768,10 @@ function readPanel() {
   NOISE_ZONES = zonesBox.checked();
   NOISE_SOFT = softSlider.value();
   VIDEO_DARK = darkSlider.value();
+  SCATTER_COUNT = countSlider.value();
+  SCATTER_GAP = gapSlider.value();
+  SCATTER_LIFE = lifeSlider.value();
+  SCATTER_FADE = fadeSlider.value();
   TRACE_SIZE = traceSizeSlider.value();
   TRACE_TIME = traceTimeSlider.value();
   TRACE_DENSITY = traceDensitySlider.value();
@@ -694,6 +796,7 @@ function readPanel() {
   showIf(randomPart, MODE == "random");
   showIf(noisePart, MODE == "noise");
   showIf(tracePart, MODE == "trace");
+  showIf(scatterPart, MODE == "scatter");
 }
 
 function showIf(part, yes) {
@@ -798,12 +901,13 @@ function keyPressed() {
   if (key == "4") switchLook("flow");
   if (key == "5") switchLook("random");
   if (key == "6") switchLook("light");
+  if (key == "7") switchLook("scatter");
 
-  // R = tiles change color: black in the trace and light looks (their tiles are already light),
+  // R = tiles change color: black in the trace, light and scatter looks (their tiles are already light),
   // white in all the other looks. press R again to get the old color back
   if (key == "r" || key == "R") {
     let swapColor = "#ffffff";
-    if (LOOK == "trace" || LOOK == "light") swapColor = "#000000";
+    if (LOOK == "trace" || LOOK == "light" || LOOK == "scatter") swapColor = "#000000";
 
     if (INK != swapColor) {
       inkBeforeSwap = INK; // remember the color, so a second R can bring it back
