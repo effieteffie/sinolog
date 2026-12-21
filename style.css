@@ -89,23 +89,6 @@ body {
   font-family: "logic-monospace", monospace;
 }
 
-/* the Substack signup box (an iframe = a small web page inside ours).
-   we can place and size it, but what is inside belongs to Substack */
-#box .signup {
-  display: block;
-  margin-top: 1em; /* one empty line above it */
-  width: 480px;
-  max-width: 90vw; /* on a phone: 90% of the screen width (vw = viewport width) */
-  /* it can be wider than the text box, so center it on the box's middle:
-     move its left edge to the middle, then pull it back by half its own width */
-  position: relative;
-  left: 50%;
-  transform: translateX(-50%);
-  height: 320px;
-  border: none;
-  pointer-events: auto; /* #content lets the mouse through, but this box must be clickable */
-}
-
 /* ---- the 3 fonts ---- */
 
 .logo {
