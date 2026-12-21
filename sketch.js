@@ -23,7 +23,19 @@
 let INK = "#cfcfcf"; // the one color of the tiles
 let TEXT_COLOR = "#f5f1e8"; // the color of the words
 let BOX_COLS = 13; // the space for the words is this many text lines wide...
-let BOX_ROWS = 5; // ...and this many text lines tall
+let BOX_ROWS = 7; // ...and this many text lines tall
+// the text. these stay the same when you switch looks.
+// sizes are in "em": 1 = the size of one line of text (one line is TEXT_SIZE tiles tall)
+let LOGO_SIZE = 2.5; // how big the logo is
+let MIRAS_SIZE = 0.85; // how big "miras" is
+let MIRAS_FONT = "logic-monospace"; // the font of "miras" (see FONTS below)
+let NOTE_SIZE = 0.45; // how big the newsletter line is
+let NOTE_GAP = 1; // the empty space above the newsletter line, in lines
+let NOTE_LEADING = 1.4; // the space between its two lines: 1 = tight, 2 = wide
+let NOTE_FONT = "adriane"; // the font of the newsletter line
+// the fonts from the Adobe kit (the typekit link in index.html)
+let FONTS = ["adriane", "logic-monospace", "logic-monoscript", "neue-haas-unica", "firdevs"];
+
 let SHOW_PANEL = false; // show the panel with the sliders. the P key shows and hides it
 
 // The page starts with a LOOK (see "THE LOOKS" below). Every look picks a mode:
@@ -31,9 +43,10 @@ let SHOW_PANEL = false; // show the panel with the sliders. the P key shows and 
 // "noise"  = tiles come and go in patches
 // "trace"  = nothing is visible until the mouse passes over it
 // "scatter" = single tiles, spread apart, fade in and out one by one
-// PAGE_MODE comes from the page: index.html says "noise", trace.html says "trace"
-let LOOK = PAGE_MODE; // the look in use: "noise", "stripes", "trace", "flow", "random", "light" or "scatter"
+// PAGE_MODE comes from the page: index.html says "soft", trace.html says "trace"
+let LOOK = PAGE_MODE; // the look in use, for example "soft" or "light" (all looks: see loadLook)
 let MODE = "noise"; // the mode in use. loadLook() sets it
+let LOOK_LIST = ["soft", "light"]; // the looks you can pick in the panel. key 1 = soft, key 2 = light
 
 // ---- what every setting means ----
 // The numbers on these lines are only the fallback (the "random" mode uses them).
@@ -98,6 +111,40 @@ let TEXT_BLEND = "normal"; // how the logo and the words mix with what is behind
 // to give one look its own color).
 // ---------------------------------------------------------------------
 function loadLook(look) {
+  // KEY 1: like "light", but the tiles are solid and mix with the video
+  // in soft-light, and the video is a bit darker
+  if (look == "soft") {
+    MODE = "noise";
+    INK = "#e8e4dc";
+    TEXT_COLOR = "#ffffff";
+    COLUMNS = 32;
+    MIN_TILE = 20;
+    TEXT_SIZE = 1;
+    PATTERN = "lines";
+    SHOWN = 0.35;
+    HOVER_SIZE = 1;
+    HOLE_TIME = 250;
+    HOLE_FADE = false;
+    NOISE_PATCH = 4;
+    NOISE_SPEED = 0.05;
+    NOISE_DETAIL = 4;
+    NOISE_STRETCH = 3.7;
+    NOISE_WIND = 0.15;
+    NOISE_GRAIN = 0;
+    NOISE_OUTLINE = 0;
+    NOISE_INVERT = false;
+    NOISE_ZONES = false;
+    NOISE_SOFT = 0.06;
+    VIDEO_DARK = 0.5;
+    OPACITY = 1;
+    BLEND = "soft-light";
+  }
+
+  // KEY 2: the "light" look, further down
+
+  // ---- the looks below are not on a key right now, kept for later ----
+  // (to use one again: add its name to LOOK_LIST and give it a key in keyPressed)
+
   if (look == "noise") {
     MODE = "noise";
     INK = "#333333";
@@ -181,7 +228,7 @@ function loadLook(look) {
     BLEND = "overlay";
   }
 
-  // like flow, but the video is darker and the tiles are light and faint,
+  // KEY 2: like flow, but the video is darker and the tiles are light and faint,
   // and they fade in and out at the edges of the patches
   if (look == "light") {
     MODE = "noise";
@@ -648,6 +695,7 @@ let traceSizeSlider, traceTimeSlider, traceDensitySlider, traceFadeBox, traceShu
 let opacitySlider, blendSelect, textBlendSelect;
 let softSlider, darkSlider;
 let countSlider, gapSlider, lifeSlider, fadeSlider;
+let logoSlider, mirasSlider, mirasFontSelect, noteSlider, noteGapSlider, leadingSlider, noteFontSelect;
 
 function makePanel() {
   panel = createDiv(); // createDiv = make a new empty box on the page
@@ -664,8 +712,21 @@ function makePanel() {
   textSlider = addSlider("text size", 0.5, 5, TEXT_SIZE, 0.25);
   patternSelect = addSelect("pattern", ["checkerboard", "lines", "solid", "mixed"], PATTERN);
 
+  addSection("text");
+  logoSlider = addSlider("logo size", 1, 6, LOGO_SIZE, 0.1);
+  mirasSlider = addSlider("miras size", 0.3, 2, MIRAS_SIZE, 0.05);
+  mirasFontSelect = addSelect("miras font", FONTS, MIRAS_FONT);
+  noteSlider = addSlider("newsletter size", 0.2, 1.2, NOTE_SIZE, 0.01);
+  noteGapSlider = addSlider("space above it", 0, 4, NOTE_GAP, 0.25);
+  leadingSlider = addSlider("line spacing", 0.8, 2.5, NOTE_LEADING, 0.05);
+  noteFontSelect = addSelect("newsletter font", FONTS, NOTE_FONT);
+
   addSection("appear and disappear");
-  lookSelect = addSelect("look", ["noise", "stripes", "trace", "flow", "random", "light", "scatter"], LOOK);
+  // the looks in the menu. a page can start with a look that is not in the list
+  // (trace.html starts with "trace"), so then that one is added to the menu too
+  let lookNames = LOOK_LIST.slice(); // slice() = a copy, so LOOK_LIST itself stays the same
+  if (!lookNames.includes(LOOK)) lookNames.push(LOOK); // includes = is it in the list?
+  lookSelect = addSelect("look", lookNames, LOOK);
 
   amountPart = addSection("amount");
   shownSlider = addSlider("visible", 0, 1, SHOWN, 0.01);
@@ -720,7 +781,7 @@ function makePanel() {
   button.parent(panel);
   button.mousePressed(makeGrid); // when the button is clicked, run makeGrid
 
-  let hint = createDiv("P = hide / show this panel<br>1 to 7 = noise, stripes, trace, flow, random, light, scatter<br>R = white tiles (black in trace, light and scatter), press again to undo");
+  let hint = createDiv("P = hide / show this panel<br>1 2 = soft, light<br>R = black tiles, press again to undo");
   hint.class("hint");
   hint.parent(panel);
 }
@@ -780,9 +841,25 @@ function readPanel() {
   OPACITY = opacitySlider.value();
   BLEND = blendSelect.value();
   TEXT_BLEND = textBlendSelect.value();
+  LOGO_SIZE = logoSlider.value();
+  MIRAS_SIZE = mirasSlider.value();
+  MIRAS_FONT = mirasFontSelect.value();
+  NOTE_SIZE = noteSlider.value();
+  NOTE_GAP = noteGapSlider.value();
+  NOTE_LEADING = leadingSlider.value();
+  NOTE_FONT = noteFontSelect.value();
 
   // these are not drawn by p5. they are CSS, set on parts of the page
   select("#box").style("color", TEXT_COLOR);
+  // the text sizes and fonts
+  setStyle("#box .logo img", "height", LOGO_SIZE + "em");
+  setStyle("#box .miras", "font-size", MIRAS_SIZE + "em");
+  setStyle("#box .miras", "font-family", MIRAS_FONT);
+  setStyle("#box .note", "margin-top", NOTE_GAP + "em");
+  // max = the bigger of the two: the letters are never smaller than 12px (for phones)
+  setStyle("#box .note p", "font-size", "max(" + NOTE_SIZE + "em, 12px)");
+  setStyle("#box .note p", "line-height", "" + NOTE_LEADING); // "" + = turn the number into text
+  setStyle("#box .note p", "font-family", NOTE_FONT);
   select("#tiles").style("opacity", OPACITY);
   // brightness(0.6) = 60% as bright as the real video
   select("#video").style("filter", "brightness(" + (1 - VIDEO_DARK) + ")");
@@ -797,6 +874,13 @@ function readPanel() {
   showIf(noisePart, MODE == "noise");
   showIf(tracePart, MODE == "trace");
   showIf(scatterPart, MODE == "scatter");
+}
+
+// set one CSS value on a part of the page. select() takes any CSS selector, like in style.css.
+// if that part is not on the page, do nothing (instead of stopping with an error)
+function setStyle(selector, property, value) {
+  let element = select(selector);
+  if (element) element.style(property, value);
 }
 
 function showIf(part, yes) {
@@ -895,19 +979,14 @@ function switchLook(name) {
 
 function keyPressed() {
   // the number keys switch between the looks
-  if (key == "1") switchLook("noise");
-  if (key == "2") switchLook("stripes");
-  if (key == "3") switchLook("trace");
-  if (key == "4") switchLook("flow");
-  if (key == "5") switchLook("random");
-  if (key == "6") switchLook("light");
-  if (key == "7") switchLook("scatter");
+  if (key == "1") switchLook("soft");
+  if (key == "2") switchLook("light");
 
-  // R = tiles change color: black in the trace, light and scatter looks (their tiles are already light),
+  // R = tiles change color: black in the looks with light tiles (soft, light, trace, scatter),
   // white in all the other looks. press R again to get the old color back
   if (key == "r" || key == "R") {
     let swapColor = "#ffffff";
-    if (LOOK == "trace" || LOOK == "light" || LOOK == "scatter") swapColor = "#000000";
+    if (LOOK == "soft" || LOOK == "light" || LOOK == "trace" || LOOK == "scatter") swapColor = "#000000";
 
     if (INK != swapColor) {
       inkBeforeSwap = INK; // remember the color, so a second R can bring it back

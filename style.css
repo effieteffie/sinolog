@@ -89,6 +89,31 @@ body {
   font-family: "logic-monospace", monospace;
 }
 
+/* the newsletter line under "miras".
+   .note is the space above it: 1em = one line of the box.
+   the p inside has the smaller letters (0.45em = 45% of a line).
+   sketch.js changes these numbers when you move the "text" sliders in the panel */
+#box .note {
+  margin-top: 1em;
+}
+
+#box .note p {
+  margin: 0;
+  font-family: "adriane", serif;
+  font-size: max(0.45em, 12px); /* max = the bigger of the two: never smaller than 12px, for phones */
+  line-height: 1.4; /* 1.4 times the letter size between the two lines */
+}
+
+#box .note a {
+  color: inherit; /* the same color as the words, not the browser's link blue */
+  text-underline-offset: 0.2em; /* a little space between the letters and the underline */
+  pointer-events: auto; /* #content lets the mouse through, but the link must be clickable */
+}
+
+#box .note a:hover {
+  opacity: 0.7; /* a bit see-through when the mouse is on it */
+}
+
 /* ---- the 3 fonts ---- */
 
 .logo {

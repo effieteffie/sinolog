@@ -23,8 +23,8 @@ Both pages use the same `sketch.js`. The only difference is the mode they start 
 
 ## The panel
 
-The panel in the top right corner has sliders to try out colors, tile size, and how the tiles appear and disappear. Press `P` to hide or show it.
+Press `P` to show or hide the panel (it is hidden when the page opens). It has sliders to try out colors, tile size, and how the tiles appear and disappear.
 
-The noise mode and the trace mode each have their own saved look. Picking a mode in the panel loads its look.
+A "look" is a saved set of values. Keys `1` and `2` switch between the two looks in use right now: `soft` and `light`. `R` turns the tiles black (press again to undo). More looks (noise, stripes, flow, scatter...) are kept in `loadLook` in `sketch.js`, but are not on a key at the moment.
 
-The panel forgets everything when you refresh. To keep values you like, type them into the look of that mode: the `loadLook` function near the top of `sketch.js`. To hide the panel for visitors, set `SHOW_PANEL = false` there.
+The panel forgets everything when you refresh. To keep values you like, type them into that look in the `loadLook` function near the top of `sketch.js`.
