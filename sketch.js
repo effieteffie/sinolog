@@ -31,7 +31,7 @@ let SHOW_PANEL = false; // show the panel with the sliders. the P key shows and 
 // "noise"  = tiles come and go in patches
 // "trace"  = nothing is visible until the mouse passes over it
 // PAGE_MODE comes from the page: index.html says "noise", trace.html says "trace"
-let LOOK = PAGE_MODE; // the look in use: "noise", "stripes", "trace", "flow" or "random"
+let LOOK = PAGE_MODE; // the look in use: "noise", "stripes", "trace", "flow", "random" or "light"
 let MODE = "noise"; // the mode in use. loadLook() sets it
 
 // ---- what every setting means ----
@@ -40,7 +40,7 @@ let MODE = "noise"; // the mode in use. loadLook() sets it
 
 // Sizes are NOT in pixels. They are counted in tiles, and the tiles are a share
 // of the window. That way the page looks the same on a laptop and on a big screen.
-let COLUMNS = 58; // how many tiles fit across the window
+let COLUMNS = 32; // how many tiles fit across the window
 let MIN_TILE = 20; // ...but a tile is never smaller than this many pixels (for phones)
 let TEXT_SIZE = 1.5; // how tall one line of text is, counted in tiles
 let PATTERN = "lines"; // "checkerboard", "lines", "solid" or "mixed"
@@ -72,6 +72,9 @@ let TRACE_DENSITY = 1; // 1 = every touched tile lights up, 0.5 = only about hal
 let TRACE_FADE = true; // true = tiles fade out slowly, false = they switch off at once
 let TRACE_SHUFFLE = false; // true = a tile gets a new design every time it lights up again
 
+let NOISE_SOFT = 0; // 0 = tiles pop in and out, more = they fade in and out at the edges of the patches
+
+let VIDEO_DARK = 0; // 0 = the video as it is, 0.4 = 40% darker
 let OPACITY = 0.8; // 1 = solid tiles, 0 = invisible tiles
 let BLEND = "overlay"; // how the tiles mix with the video: "normal", "difference", "overlay"...
 let TEXT_BLEND = "normal"; // how the logo and the words mix with what is behind them
@@ -92,7 +95,7 @@ function loadLook(look) {
     MODE = "noise";
     INK = "#333333";
     TEXT_COLOR = "#ffffff";
-    COLUMNS = 64;
+    COLUMNS = 32; // big tiles, like the page zoomed to 200%
     MIN_TILE = 20;
     TEXT_SIZE = 1;
     PATTERN = "lines";
@@ -109,6 +112,8 @@ function loadLook(look) {
     NOISE_OUTLINE = 0;
     NOISE_INVERT = false;
     NOISE_ZONES = false;
+    NOISE_SOFT = 0;
+    VIDEO_DARK = 0;
     OPACITY = 0.8;
     BLEND = "overlay";
   }
@@ -118,7 +123,7 @@ function loadLook(look) {
     MODE = "noise";
     INK = "#333333";
     TEXT_COLOR = "#ffffff";
-    COLUMNS = 64;
+    COLUMNS = 32; // big tiles, like the page zoomed to 200%
     MIN_TILE = 20;
     TEXT_SIZE = 1;
     PATTERN = "lines";
@@ -135,6 +140,8 @@ function loadLook(look) {
     NOISE_OUTLINE = 0.025;
     NOISE_INVERT = false;
     NOISE_ZONES = false;
+    NOISE_SOFT = 0;
+    VIDEO_DARK = 0;
     OPACITY = 0.85;
     BLEND = "overlay";
   }
@@ -144,32 +151,63 @@ function loadLook(look) {
     MODE = "noise";
     INK = "#333333";
     TEXT_COLOR = "#ffffff";
-    COLUMNS = 64;
+    COLUMNS = 32; // big tiles, like the page zoomed to 200%
     MIN_TILE = 20;
     TEXT_SIZE = 1;
     PATTERN = "lines";
-    SHOWN = 0.5;
+    SHOWN = 0.35; // fewer tiles
     HOVER_SIZE = 1;
     HOLE_TIME = 250;
     HOLE_FADE = false;
     NOISE_PATCH = 4;
-    NOISE_SPEED = 0.1;
+    NOISE_SPEED = 0.05; // slower
     NOISE_DETAIL = 4;
     NOISE_STRETCH = 3.7;
-    NOISE_WIND = 0.3;
+    NOISE_WIND = 0.15; // slower
     NOISE_GRAIN = 0;
     NOISE_OUTLINE = 0;
     NOISE_INVERT = false;
     NOISE_ZONES = false;
+    NOISE_SOFT = 0;
+    VIDEO_DARK = 0;
     OPACITY = 0.8;
     BLEND = "overlay";
+  }
+
+  // like flow, but the video is darker and the tiles are light and faint,
+  // and they fade in and out at the edges of the patches
+  if (look == "light") {
+    MODE = "noise";
+    INK = "#e8e4dc";
+    TEXT_COLOR = "#ffffff";
+    COLUMNS = 32;
+    MIN_TILE = 20;
+    TEXT_SIZE = 1;
+    PATTERN = "lines";
+    SHOWN = 0.35;
+    HOVER_SIZE = 1;
+    HOLE_TIME = 250;
+    HOLE_FADE = false;
+    NOISE_PATCH = 4;
+    NOISE_SPEED = 0.05;
+    NOISE_DETAIL = 4;
+    NOISE_STRETCH = 3.7;
+    NOISE_WIND = 0.15;
+    NOISE_GRAIN = 0;
+    NOISE_OUTLINE = 0;
+    NOISE_INVERT = false;
+    NOISE_ZONES = false;
+    NOISE_SOFT = 0.06;
+    VIDEO_DARK = 0.4;
+    OPACITY = 0.35;
+    BLEND = "normal";
   }
 
   if (look == "trace") {
     MODE = "trace";
     INK = "#cfcfcf";
     TEXT_COLOR = "#f5f1e8";
-    COLUMNS = 126; // small tiles: about 12 pixels on a laptop
+    COLUMNS = 63; // about 24 pixels on a laptop
     MIN_TILE = 10;
     TEXT_SIZE = 3.25; // the tiles are small, so a line of text is more tiles tall
     PATTERN = "lines";
@@ -178,6 +216,7 @@ function loadLook(look) {
     TRACE_DENSITY = 0.45;
     TRACE_FADE = true;
     TRACE_SHUFFLE = false;
+    VIDEO_DARK = 0;
     OPACITY = 1;
     BLEND = "normal";
   }
@@ -352,6 +391,7 @@ function draw() {
       // show this tile?
       let show = s.visible;
       let tileIndex = s.tile; // which tile design to draw
+      let alpha = 1; // how solid the tile is drawn: 1 = solid, 0 = invisible
       if (MODE == "noise") {
         // noise() = Perlin noise. it is like random(), but spots that are close
         // together get similar numbers. that makes patches instead of single dots.
@@ -374,6 +414,14 @@ function draw() {
         }
         if (NOISE_INVERT) show = !show; // ! = the opposite
 
+        // soft edges: a tile is more see-through the closer it is to the edge of
+        // its patch. as the patches drift, the tiles at the edges fade in and out
+        if (NOISE_SOFT > 0 && NOISE_OUTLINE == 0) {
+          let inside = level - n; // how far inside the patch: 0 = right on the edge
+          if (NOISE_INVERT) inside = -inside;
+          alpha = constrain(inside / NOISE_SOFT, 0, 1);
+        }
+
         if (NOISE_ZONES) {
           // a second, bigger noise field picks the design, so whole areas share one.
           // + 100 = look at a different part of the noise, so it doesn't copy the patches.
@@ -383,7 +431,6 @@ function draw() {
         }
       }
 
-      let alpha = 1; // how solid the tile is drawn: 1 = solid, 0 = invisible
       if (MODE == "trace") {
         let age = now - s.seen; // how long ago the mouse touched this spot
         show = age < TRACE_TIME && s.luck < TRACE_DENSITY;
@@ -395,7 +442,7 @@ function draw() {
         let age = now - s.gone; // how long ago the hole passed over this spot
         if (age <= HOLE_TIME) {
           if (HOLE_FADE && HOLE_TIME > 0) {
-            alpha = age / HOLE_TIME; // the tile comes back slowly: from 0 up to 1
+            alpha = alpha * (age / HOLE_TIME); // the tile comes back slowly: from 0 up to 1
           } else {
             show = false;
           }
@@ -499,7 +546,7 @@ let section; // the part of the panel that new lines are added to
 let amountPart, randomPart, noisePart, tracePart; // parts that are only shown in some modes
 
 let inkPicker, textPicker;
-let inkBeforeWhite = "#333333"; // the tile color before R turned them white
+let inkBeforeSwap = "#333333"; // the tile color before R changed it
 let columnsSlider, textSlider, patternSelect;
 let lookSelect;
 let shownSlider, hoverSlider, holeTimeSlider, holeFadeBox;
@@ -508,6 +555,7 @@ let patchSlider, speedSlider, detailSlider, stretchSlider, windSlider;
 let grainSlider, outlineSlider, invertBox, zonesBox;
 let traceSizeSlider, traceTimeSlider, traceDensitySlider, traceFadeBox, traceShuffleBox;
 let opacitySlider, blendSelect, textBlendSelect;
+let softSlider, darkSlider;
 
 function makePanel() {
   panel = createDiv(); // createDiv = make a new empty box on the page
@@ -525,7 +573,7 @@ function makePanel() {
   patternSelect = addSelect("pattern", ["checkerboard", "lines", "solid", "mixed"], PATTERN);
 
   addSection("appear and disappear");
-  lookSelect = addSelect("look", ["noise", "stripes", "trace", "flow", "random"], LOOK);
+  lookSelect = addSelect("look", ["noise", "stripes", "trace", "flow", "random", "light"], LOOK);
 
   amountPart = addSection("amount");
   shownSlider = addSlider("visible", 0, 1, SHOWN, 0.01);
@@ -547,6 +595,7 @@ function makePanel() {
   outlineSlider = addSlider("outline", 0, 0.15, NOISE_OUTLINE, 0.005);
   invertBox = addCheck("invert", NOISE_INVERT);
   zonesBox = addCheck("design zones", NOISE_ZONES);
+  softSlider = addSlider("soft edges", 0, 0.15, NOISE_SOFT, 0.005);
 
   tracePart = addSection("trace mode");
   traceSizeSlider = addSlider("trace width", 0.5, 12, TRACE_SIZE, 0.5);
@@ -556,6 +605,7 @@ function makePanel() {
   traceShuffleBox = addCheck("shuffle", TRACE_SHUFFLE);
 
   addSection("style");
+  darkSlider = addSlider("video darker", 0, 0.9, VIDEO_DARK, 0.05);
   opacitySlider = addSlider("opacity", 0, 1, OPACITY, 0.01);
   blendSelect = addSelect(
     "blend",
@@ -572,7 +622,7 @@ function makePanel() {
   button.parent(panel);
   button.mousePressed(makeGrid); // when the button is clicked, run makeGrid
 
-  let hint = createDiv("P = hide / show this panel<br>1 2 3 4 5 = noise, stripes, trace, flow, random<br>R = white tiles (press again to undo)");
+  let hint = createDiv("P = hide / show this panel<br>1 2 3 4 5 6 = noise, stripes, trace, flow, random, light<br>R = white tiles (black in trace and light), press again to undo");
   hint.class("hint");
   hint.parent(panel);
 }
@@ -618,6 +668,8 @@ function readPanel() {
   NOISE_OUTLINE = outlineSlider.value();
   NOISE_INVERT = invertBox.checked();
   NOISE_ZONES = zonesBox.checked();
+  NOISE_SOFT = softSlider.value();
+  VIDEO_DARK = darkSlider.value();
   TRACE_SIZE = traceSizeSlider.value();
   TRACE_TIME = traceTimeSlider.value();
   TRACE_DENSITY = traceDensitySlider.value();
@@ -630,6 +682,8 @@ function readPanel() {
   // these are not drawn by p5. they are CSS, set on parts of the page
   select("#box").style("color", TEXT_COLOR);
   select("#tiles").style("opacity", OPACITY);
+  // brightness(0.6) = 60% as bright as the real video
+  select("#video").style("filter", "brightness(" + (1 - VIDEO_DARK) + ")");
   select("#tiles").style("mix-blend-mode", BLEND);
   // the blend goes on the whole text layer (#content), not on #box inside it:
   // a blend only mixes with what is behind it inside the same layer
@@ -743,14 +797,19 @@ function keyPressed() {
   if (key == "3") switchLook("trace");
   if (key == "4") switchLook("flow");
   if (key == "5") switchLook("random");
+  if (key == "6") switchLook("light");
 
-  // R = tiles turn white. press R again to get the old color back
+  // R = tiles change color: black in the trace and light looks (their tiles are already light),
+  // white in all the other looks. press R again to get the old color back
   if (key == "r" || key == "R") {
-    if (INK != "#ffffff") {
-      inkBeforeWhite = INK; // remember the color, so a second R can bring it back
-      inkPicker.value("#ffffff");
+    let swapColor = "#ffffff";
+    if (LOOK == "trace" || LOOK == "light") swapColor = "#000000";
+
+    if (INK != swapColor) {
+      inkBeforeSwap = INK; // remember the color, so a second R can bring it back
+      inkPicker.value(swapColor);
     } else {
-      inkPicker.value(inkBeforeWhite);
+      inkPicker.value(inkBeforeSwap);
     }
     // pretend the color was picked by hand, so the color code in the panel updates too
     inkPicker.elt.dispatchEvent(new Event("input"));
