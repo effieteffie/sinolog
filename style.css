@@ -69,7 +69,7 @@ body {
 }
 
 /* the logo is a picture (an SVG file), not text.
-   height: 2.5em = 2.5 times the line's text size, about 2 lines of text.
+   height: 1.5em = 1.5 times the line's text size.
    change this number to make the logo bigger or smaller */
 #box .logo {
   height: auto;
@@ -78,30 +78,30 @@ body {
 #box .logo img {
   display: block; /* a picture on its own line... */
   margin: 0 auto; /* ...in the middle */
-  height: 2.5em;
+  height: 1.5em;
 }
 
-/* "miras" a bit smaller than a full line. 0.85em = 85%.
+/* "miras" smaller than a full line. 0.7em = 70%.
    its own font from the Adobe kit: Logic Monospace
    (the kit also has "logic-monoscript", swap the name to try it) */
 #box .miras {
-  font-size: 0.85em;
+  font-size: 0.7em;
   font-family: "logic-monospace", monospace;
 }
 
 /* the newsletter line under "miras".
    .note is the space above it: 1em = one line of the box.
-   the p inside has the smaller letters (0.45em = 45% of a line).
+   the p inside has the smaller letters (0.32em = 32% of a line).
    sketch.js changes these numbers when you move the "text" sliders in the panel */
 #box .note {
-  margin-top: 1em;
+  margin-top: 0.5em;
 }
 
 #box .note p {
   margin: 0;
   font-family: "adriane", serif;
-  font-size: max(0.45em, 12px); /* max = the bigger of the two: never smaller than 12px, for phones */
-  line-height: 1.4; /* 1.4 times the letter size between the two lines */
+  font-size: max(0.32em, 12px); /* max = the bigger of the two: never smaller than 12px, for phones */
+  line-height: 1.2; /* 1.2 times the letter size between the two lines */
 }
 
 #box .note a {

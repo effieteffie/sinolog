@@ -26,12 +26,12 @@ let BOX_COLS = 13; // the space for the words is this many text lines wide...
 let BOX_ROWS = 7; // ...and this many text lines tall
 // the text. these stay the same when you switch looks.
 // sizes are in "em": 1 = the size of one line of text (one line is TEXT_SIZE tiles tall)
-let LOGO_SIZE = 2.5; // how big the logo is
-let MIRAS_SIZE = 0.85; // how big "miras" is
+let LOGO_SIZE = 1.5; // how big the logo is
+let MIRAS_SIZE = 0.7; // how big "miras" is
 let MIRAS_FONT = "logic-monospace"; // the font of "miras" (see FONTS below)
-let NOTE_SIZE = 0.45; // how big the newsletter line is
-let NOTE_GAP = 1; // the empty space above the newsletter line, in lines
-let NOTE_LEADING = 1.4; // the space between its two lines: 1 = tight, 2 = wide
+let NOTE_SIZE = 0.32; // how big the newsletter line is
+let NOTE_GAP = 0.5; // the empty space above the newsletter line, in lines
+let NOTE_LEADING = 1.2; // the space between its two lines: 1 = tight, 2 = wide
 let NOTE_FONT = "adriane"; // the font of the newsletter line
 // the fonts from the Adobe kit (the typekit link in index.html)
 let FONTS = ["adriane", "logic-monospace", "logic-monoscript", "neue-haas-unica", "firdevs"];
